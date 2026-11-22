@@ -4,55 +4,11 @@
 #include "module.h"
 #include "compiler.h" // for SIZE_CHECK_STRUCT
 
-#define EDMAC_WRITE_0  0
-#define EDMAC_WRITE_1  1
-#define EDMAC_WRITE_2  2
-#define EDMAC_WRITE_3  3
-#define EDMAC_WRITE_4  4
-#define EDMAC_WRITE_5  5
-#define EDMAC_WRITE_6  6
-#define EDMAC_READ_0   8
-#define EDMAC_READ_1   9
-#define EDMAC_READ_2   10
-#define EDMAC_READ_3   11
-#define EDMAC_READ_4   12
-#define EDMAC_READ_5   13
-#define EDMAC_WRITE_7  16
-#define EDMAC_WRITE_8  17
-#define EDMAC_WRITE_9  18
-#define EDMAC_WRITE_10 19
-#define EDMAC_WRITE_11 20
-#define EDMAC_WRITE_12 21
-#define EDMAC_WRITE_13 22
-#define EDMAC_READ_6   24
-#define EDMAC_READ_7   25
-#define EDMAC_READ_8   26
-#define EDMAC_READ_9   27
-#define EDMAC_READ_10  28
-#define EDMAC_READ_11  29
-#define EDMAC_WRITE_14 33
-#define EDMAC_WRITE_15 34
-#define EDMAC_READ_12  40
-#define EDMAC_READ_13  41
-#define EDMAC_READ_14  42
-#define EDMAC_READ_15  43
-
-#define EDMAC_DIR_READ    0
-#define EDMAC_DIR_WRITE   1
-#define EDMAC_DIR_UNUSED  2
-
 // This value is chosen so that it is higher than the known requirement
 // for buffer start alignment on any cam.
 // E.g. 5d3 1.2.3 overallocates by 0x80 in _alloc_dma_memory(), 0x17f9c,
 // and returns aligned to 0x40.
 #define EDMAC_ALIGNMENT 0x80
-
-#define EDMAC_BYTES_PER_TRANSFER_MASK_D4    0x60000000  /* digic 4: up to 4 bytes per transfer */
-#define EDMAC_BYTES_PER_TRANSFER_MASK_D5    0x60001000  /* digic 5: up to 16 bytes per transfer */
-#define EDMAC_16_BYTES_PER_TRANSFER         0x40001000
-#define EDMAC_8_BYTES_PER_TRANSFER          0x20001000
-#define EDMAC_4_BYTES_PER_TRANSFER          0x40000000
-#define EDMAC_2_BYTES_PER_TRANSFER          0x20000000
 
 #if defined(CONFIG_DIGIC_8X)
 struct edmac_info
@@ -164,23 +120,6 @@ uint32_t edmac_channel_to_index(uint32_t channel);
 
 uint32_t edmac_get_base(uint32_t channel);      /* base register */
 uint32_t edmac_get_length(uint32_t channel);    /* yb,xb (hi,lo) */
-
-// EDMAC mem -> mem copy related, D7.  D7 uses a global for locking
-// the (I assume) mem2mem subsystem.
-// D8X do it a different way: a function that creates a ResLock, locks it
-// with LockEngineResources, then returns it.
-// Maybe we could wrap the D7 way and pretend it's the same as D8, to unify
-// the interface?
-void create_mem_to_mem_lock_and_pwrmng_globals(uint32_t src_channel, uint32_t dst_channel,
-                                               void *resIDs, uint32_t resID_count);
-void lock_and_wake_mem_to_mem(void);
-void unlock_and_sleep_mem_to_mem(void);
-void cleanup_mem_to_mem(void);
-void delete_mem_to_mem_lock(void);
-void set_mem_to_mem_cbr(void *cbr, void *param); // when both dst and src channels are complete, this cbr fires
-void mem_to_mem_setup_copy(struct edmac_info *src, struct edmac_info *dst);
-void mem_to_mem_set_src_dst_and_start(void *src, void *dst);
-void set_default_mem_to_mem_cbr(void);
 
 struct LockEntry *CreateResLockEntry(uint32_t *resIds, uint32_t resIdCount);
 unsigned int LockEngineResources(struct LockEntry *lockEntry);

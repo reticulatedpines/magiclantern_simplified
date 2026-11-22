@@ -8,6 +8,17 @@
 #define WRITE(x) (x)
 #define READ(x)  (0x80000000 | (x))
 
+#define EDMAC_DIR_READ    0
+#define EDMAC_DIR_WRITE   1
+#define EDMAC_DIR_UNUSED  2
+
+#define EDMAC_BYTES_PER_TRANSFER_MASK_D4    0x60000000  /* digic 4: up to 4 bytes per transfer */
+#define EDMAC_BYTES_PER_TRANSFER_MASK_D5    0x60001000  /* digic 5: up to 16 bytes per transfer */
+#define EDMAC_16_BYTES_PER_TRANSFER         0x40001000
+#define EDMAC_8_BYTES_PER_TRANSFER          0x20001000
+#define EDMAC_4_BYTES_PER_TRANSFER          0x40000000
+#define EDMAC_2_BYTES_PER_TRANSFER          0x20000000
+
 #define IS_USED(ch) ((ch) < NUM_EDMAC_CHANNELS && edmac_chanlist[ch] != 0xFFFFFFFF)
 #define IS_WRITE(ch) (((ch) & 8) == 0)
 #define IS_READ(ch)  (((ch) & 8) != 0)
@@ -539,6 +550,23 @@ void* copy_rectangle(void *dst, int dst_width, int dst_x, int dst_y,
 // seem to exist, but the internals are similar, so we can't easily use V0.
 // We could probably stop using the convenience function on 200D and convert
 // it to V2 style.
+
+// EDMAC mem -> mem copy related, D7.  D7 uses a global for locking
+// the (I assume) mem2mem subsystem.
+// D8X do it a different way: a function that creates a ResLock, locks it
+// with LockEngineResources, then returns it.
+// Maybe we could wrap the D7 way and pretend it's the same as D8, to unify
+// the interface?
+void create_mem_to_mem_lock_and_pwrmng_globals(uint32_t src_channel, uint32_t dst_channel,
+                                               void *resIDs, uint32_t resID_count);
+void lock_and_wake_mem_to_mem(void);
+void unlock_and_sleep_mem_to_mem(void);
+void cleanup_mem_to_mem(void);
+void delete_mem_to_mem_lock(void);
+void set_mem_to_mem_cbr(void *cbr, void *param); // when both dst and src channels are complete, this cbr fires
+void mem_to_mem_setup_copy(struct edmac_info *src, struct edmac_info *dst);
+void mem_to_mem_set_src_dst_and_start(void *src, void *dst);
+void set_default_mem_to_mem_cbr(void);
 
 static struct semaphore *mem2mem_sem = NULL;
 
