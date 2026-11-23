@@ -197,3 +197,12 @@ unsigned int UnLockEngineResources(struct LockEntry *lockEntry)
 {
     return 0;
 }
+
+// moving lossless.c to src means we need these symbols until
+// we get rid of the is_camera() stuff and make it ifdefs
+const uint32_t edmac_write_chan = 6;
+const uint32_t edmac_read_chan = 6;
+struct LockEntry *CreateResLockEntry(uint32_t *resIds, uint32_t resIdCount)
+{
+    return NULL;
+}

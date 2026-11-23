@@ -73,7 +73,7 @@
 #include "fileprefix.h"
 #include "timer.h"
 #include "ml-cbr.h"
-#include "../../silent/lossless.h"
+#include "lossless.h"
 #include "ml-cbr.h"
 
 THREAD_ROLE(RawRecTask);            /* our raw recording task */
@@ -4444,10 +4444,8 @@ static unsigned int raw_rec_init()
         raw_video_menu->children[11].shidden = 1; // Hide "Small hacks"
         small_hacks = 0;
     }
-    if (version != 5
-        || lossless_init_failed)
-    { // So far, only Digic 5 has working lossless compression, hide on other cams.
-      // And if we can't init lossless, we can't use it.
+    if (lossless_init_failed)
+    {
         if (raw_video_menu->children[2].max > 2)
         {
             raw_video_menu->children[2].max = 2; // hide lossless options, which are 3, 4, 5

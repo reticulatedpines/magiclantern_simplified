@@ -30,25 +30,11 @@ int is_camera(const char *model, const char *version)
 // returns digic version as int
 int get_digic_version(void)
 {
-        #if defined(CONFIG_DIGIC_II)
-        return 2;
-        #elif defined(CONFIG_DIGIC_III)
-        return 3;
-        #elif defined(CONFIG_DIGIC_IV)
-        return 4;
-        #elif defined(CONFIG_DIGIC_V)
-        return 5;
-        #elif defined(CONFIG_DIGIC_VI)
-        return 6;
-        #elif defined(CONFIG_DIGIC_VII)
-        return 7;
-        #elif defined(CONFIG_DIGIC_VIII)
-        return 8;
-        #elif defined(CONFIG_DIGIC_X)
-        return 10;
-        #else
-        #error "FIXME: no CONFIG_DIGIC_version defined, or unknown CONFIG_DIGIC_version"
-        #endif
+    #if defined(CONFIG_DIGIC_VERSION)
+    return CONFIG_DIGIC_VERSION;
+    #else
+    #error "FIXME: no CONFIG_DIGIC_VERSION defined"
+    #endif
 }
 
 PROP_HANDLER(PROP_CAM_MODEL)

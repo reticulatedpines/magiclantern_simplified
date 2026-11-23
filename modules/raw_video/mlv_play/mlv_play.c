@@ -45,7 +45,7 @@
 #include "../../file_man/file_man.h"
 #include "../../lv_rec/lv_rec.h"
 #include "../../raw_twk/raw_twk.h"
-#include "../../silent/lossless.h"
+#include "lossless.h"
 #include "console.h"
 
 /* uncomment for live debug messages */

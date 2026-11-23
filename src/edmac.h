@@ -10,7 +10,11 @@
 // and returns aligned to 0x40.
 #define EDMAC_ALIGNMENT 0x80
 
-#if defined(CONFIG_DIGIC_8X)
+#if defined(MODULE)
+// no visibility to per cam structs
+struct edmac_info {;};
+
+#elif defined(CONFIG_DIGIC_8X)
 struct edmac_info
 {
     // Extra "S" fields, probably 3rd dimension?
@@ -30,7 +34,8 @@ struct edmac_info
     unsigned int xn;
     unsigned int yn;
 };
-#else
+
+#elif (CONFIG_DIGIC_VERSION < 8)
 struct edmac_info
 {
     unsigned int off1a;
@@ -45,6 +50,8 @@ struct edmac_info
     unsigned int xn;
     unsigned int yn;
 };
+#else
+    #error "Unexpected Digic version"
 #endif
 
 
@@ -53,7 +60,10 @@ struct edmac_info
 // in size, probably the DMA controller aligns to this value
 // for hardware reasons.  I sized it that way to allow easy
 // pointer increment, etc.
-#if defined(CONFIG_DIGIC_8X)
+#if defined(MODULE)
+// no visibility to per cam structs
+struct edmac_mmio {;};
+#elif defined(CONFIG_DIGIC_8X)
 // Digic 8 changes the struct significantly
 struct edmac_mmio
 {
@@ -107,7 +117,9 @@ struct edmac_mmio
     uint32_t unk_04[0x2f]; // some of this is padding, but I don't know how much
 };
 #endif
+#if !defined(MODULE)
 SIZE_CHECK_STRUCT(edmac_mmio, 0x100);
+#endif
 
 void SetEDmac(unsigned int channel, void *address, struct edmac_info *ptr, int flags);
 void StartEDmac(unsigned int channel, int flags);

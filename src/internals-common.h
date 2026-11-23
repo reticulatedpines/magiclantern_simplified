@@ -1,6 +1,29 @@
 #ifndef __internals_common_h__
 #define __internals_common_h__
 
+// Numeric versions, making some checks much simpler
+#if defined(MODULE)
+    // no version; modules should work on all cams
+#elif defined(CONFIG_DIGIC_II)
+    #define CONFIG_DIGIC_VERSION 2
+#elif defined(CONFIG_DIGIC_III)
+    #define CONFIG_DIGIC_VERSION 3
+#elif defined(CONFIG_DIGIC_IV)
+    #define CONFIG_DIGIC_VERSION 4
+#elif defined(CONFIG_DIGIC_V)
+    #define CONFIG_DIGIC_VERSION 5
+#elif defined(CONFIG_DIGIC_VI)
+    #define CONFIG_DIGIC_VERSION 6
+#elif defined(CONFIG_DIGIC_VII)
+    #define CONFIG_DIGIC_VERSION 7
+#elif defined(CONFIG_DIGIC_VIII)
+    #define CONFIG_DIGIC_VERSION 8
+#elif defined(CONFIG_DIGIC_X)
+    #define CONFIG_DIGIC_VERSION 10
+#else
+    #error "Unexpected Digic version, or bad include context?"
+#endif
+
 /* CPU definitions */
 #if defined(CONFIG_DIGIC_VII) || defined(CONFIG_DIGIC_VIII) || defined(CONFIG_DIGIC_X)
   #define CONFIG_CORTEX_A9      /* all DIGIC 7 and 8 models */

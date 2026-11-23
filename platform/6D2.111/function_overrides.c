@@ -147,3 +147,7 @@ void _engio_write(uint32_t* reg_list)
     return;
 }
 
+// moving lossless.c to src means we need these symbols until
+// we get rid of the is_camera() stuff and make it ifdefs
+const uint32_t edmac_write_chan = 6;
+const uint32_t edmac_read_chan = 6;

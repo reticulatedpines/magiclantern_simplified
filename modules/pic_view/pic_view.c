@@ -7,7 +7,7 @@
 #include <menu.h>
 #include "raw.h"
 #include "../file_man/file_man.h"
-#include "../silent/lossless.h"
+#include "lossless.h"
 #include "imgconv.h"
 
 #define T_BYTE      1
