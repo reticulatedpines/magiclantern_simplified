@@ -52,8 +52,8 @@ struct TwoInTwoOutLosslessPath_args
   uint32_t   WR2_Offset;
 };
 
-static struct TwoInTwoOutLosslessPath_args TTL_Args;
-static struct LockEntry *TTL_ResLock = NULL;
+static struct TwoInTwoOutLosslessPath_args TITOL_Args;
+static struct LockEntry *TITOL_ResLock = NULL;
 static struct semaphore *lossless_sem = NULL;
 static int verbose = 0;
 
@@ -66,13 +66,13 @@ static void LosslessCompleteCBR()
 /* pack two 16-bit values into a 32-bit one */
 #define PACK32(lo,hi) (((uint32_t)(lo) & 0xFFFF) | ((uint32_t)(hi) << 16))
 
-static void (*TTL_SetArgs)(int unused, void * TTL_Args, int PictureSize) = NULL;
-static void (*TTL_Prepare)(void * ResLock, void * TTL_Args) = NULL;
-static void (*TTL_RegisterCBR)(int id, void * cbr, void * cbr_arg) = NULL;
-static void (*TTL_SetFlags)(int PictureType) = NULL;
-static void (*TTL_Start)(void * TTL_Args) = NULL;
-static void (*TTL_Stop)(void * TTL_Args) = NULL;
-static void (*TTL_Finish)(void * ResLock, void * TTL_Args, uint32_t * output_size) = NULL;
+static void (*TITOL_SetArgs)(int unused, void * TITOL_Args, int PictureSize) = NULL;
+static void (*TITOL_Prepare)(void * ResLock, void * TITOL_Args) = NULL;
+static void (*TITOL_RegisterCBR)(int id, void * cbr, void * cbr_arg) = NULL;
+static void (*TITOL_SetFlags)(int PictureType) = NULL;
+static void (*TITOL_Start)(void * TITOL_Args) = NULL;
+static void (*TITOL_Stop)(void * TITOL_Args) = NULL;
+static void (*TITOL_Finish)(void * ResLock, void * TITOL_Args, uint32_t * output_size) = NULL;
 
 /* edmac.c */
 extern const uint32_t edmac_write_chan;
@@ -84,104 +84,104 @@ int lossless_init(void)
     if (is_camera("5D3", "1.1.3"))
     {
         /* ProcessTwoInTwoOutLosslessPath, 5D3 1.1.3 */
-        TTL_SetArgs     = (void *) 0xFF32330C;  /* fills TTL_Args struct; PictureSize(Mem1ToRaw) */
-        TTL_Prepare     = (void *) 0xFF3D4680;  /* called right after ProcessTwoInTwoOutLosslessPath(R) Start; */
-                                                /* calls [TTL] GetPathResources and sets up the encoder for RAW/SRAW/MRAW */
-        TTL_RegisterCBR = (void *) 0xFF3D3774;  /* RegisterTwoInTwoOutLosslessPathCompleteCBR */
-        TTL_SetFlags    = (void *) 0xFF32B418;  /* called next, with PictureType as arguments */
-        TTL_Start       = (void *) 0xFF3D46F0;  /* called next; starts the EDmac transfers */
-        TTL_Stop        = (void *) 0xFF3D4728;  /* called right after sssStopMem1ToRawPath */
-        TTL_Finish      = (void *) 0xFF3D4760;  /* called next; calls UnlockEngineResources and returns output size from JpCoreCompleteCBR */
+        TITOL_SetArgs     = (void *) 0xFF32330C;  /* fills TITOL_Args struct; PictureSize(Mem1ToRaw) */
+        TITOL_Prepare     = (void *) 0xFF3D4680;  /* called right after ProcessTwoInTwoOutLosslessPath(R) Start; */
+                                                /* calls [TITOL] GetPathResources and sets up the encoder for RAW/SRAW/MRAW */
+        TITOL_RegisterCBR = (void *) 0xFF3D3774;  /* RegisterTwoInTwoOutLosslessPathCompleteCBR */
+        TITOL_SetFlags    = (void *) 0xFF32B418;  /* called next, with PictureType as arguments */
+        TITOL_Start       = (void *) 0xFF3D46F0;  /* called next; starts the EDmac transfers */
+        TITOL_Stop        = (void *) 0xFF3D4728;  /* called right after sssStopMem1ToRawPath */
+        TITOL_Finish      = (void *) 0xFF3D4760;  /* called next; calls UnlockEngineResources and returns output size from JpCoreCompleteCBR */
     }
 
     if (is_camera("5D3", "1.2.3"))
     {
         /* ProcessTwoInTwoOutLosslessPath, 5D3 1.2.3 */
-        TTL_SetArgs     = (void *) 0xFF327DE8;  /* fills TTL_Args struct; PictureSize(Mem1ToRaw) */
-        TTL_Prepare     = (void *) 0xFF3DD574;  /* called right after ProcessTwoInTwoOutLosslessPath(R) Start; */
-                                                /* calls [TTL] GetPathResources and sets up the encoder for RAW/SRAW/MRAW */
-        TTL_RegisterCBR = (void *) 0xFF3DC668;  /* RegisterTwoInTwoOutLosslessPathCompleteCBR */
-        TTL_SetFlags    = (void *) 0xFF32FF2C;  /* called next, with PictureType as arguments */
-        TTL_Start       = (void *) 0xFF3DD5E4;  /* called next; starts the EDmac transfers */
-        TTL_Stop        = (void *) 0xFF3DD61C;  /* called right after sssStopMem1ToRawPath */
-        TTL_Finish      = (void *) 0xFF3DD654;  /* called next; calls UnlockEngineResources and returns output size from JpCoreCompleteCBR */
+        TITOL_SetArgs     = (void *) 0xFF327DE8;  /* fills TITOL_Args struct; PictureSize(Mem1ToRaw) */
+        TITOL_Prepare     = (void *) 0xFF3DD574;  /* called right after ProcessTwoInTwoOutLosslessPath(R) Start; */
+                                                /* calls [TITOL] GetPathResources and sets up the encoder for RAW/SRAW/MRAW */
+        TITOL_RegisterCBR = (void *) 0xFF3DC668;  /* RegisterTwoInTwoOutLosslessPathCompleteCBR */
+        TITOL_SetFlags    = (void *) 0xFF32FF2C;  /* called next, with PictureType as arguments */
+        TITOL_Start       = (void *) 0xFF3DD5E4;  /* called next; starts the EDmac transfers */
+        TITOL_Stop        = (void *) 0xFF3DD61C;  /* called right after sssStopMem1ToRawPath */
+        TITOL_Finish      = (void *) 0xFF3DD654;  /* called next; calls UnlockEngineResources and returns output size from JpCoreCompleteCBR */
     }
 
     if (is_camera("700D", "1.1.5"))
     {
         /* ProcessTwoInTwoOutJpegath, 700D 1.1.5 */
-        TTL_SetArgs     = (void *) 0xFF35F510;  /* fills TTJ_Args struct; PictureSize(Mem1ToRaw) */
-        TTL_Prepare     = (void *) 0xFF424BA4;  /* called right after ProcessTwoInTwoOutJpegath(R) Start(%d); */
+        TITOL_SetArgs     = (void *) 0xFF35F510;  /* fills TTJ_Args struct; PictureSize(Mem1ToRaw) */
+        TITOL_Prepare     = (void *) 0xFF424BA4;  /* called right after ProcessTwoInTwoOutJpegath(R) Start(%d); */
                                                 /* calls [TTJ] GetPathResources and sets up the encoder for RAW */
-        TTL_RegisterCBR = (void *) 0xFF423B88;  /* RegisterTwoInTwoOutJpegPathCompleteCBR */
-        TTL_SetFlags    = (void *) 0xFF36B2D8;  /* alternate StartTwoInTwoOutJpegPath http://www.magiclantern.fm/forum/index.php?topic=18443.msg188721#msg188721 */
-        TTL_Start       = (void *) 0xFF424C4C;  /* called next; starts the EDmac transfers */
-        TTL_Stop        = (void *) 0xFF423DD4;  /* called right after sssStopMem1ToRawPath */
-        TTL_Finish      = (void *) 0xFF424CBC;  /* called next; calls UnlockEngineResources and returns output size from JpCoreCompleteCBR */
+        TITOL_RegisterCBR = (void *) 0xFF423B88;  /* RegisterTwoInTwoOutJpegPathCompleteCBR */
+        TITOL_SetFlags    = (void *) 0xFF36B2D8;  /* alternate StartTwoInTwoOutJpegPath http://www.magiclantern.fm/forum/index.php?topic=18443.msg188721#msg188721 */
+        TITOL_Start       = (void *) 0xFF424C4C;  /* called next; starts the EDmac transfers */
+        TITOL_Stop        = (void *) 0xFF423DD4;  /* called right after sssStopMem1ToRawPath */
+        TITOL_Finish      = (void *) 0xFF424CBC;  /* called next; calls UnlockEngineResources and returns output size from JpCoreCompleteCBR */
     }
 
     if (is_camera("650D", "1.0.4"))
     {
         /* ProcessTwoInTwoOutJpegath, 650D 1.0.4 */
-        TTL_SetArgs     = (void *) 0xFF35C9C0;  /* fills TTJ_Args struct; PictureSize(Mem1ToRaw) */
-        TTL_Prepare     = (void *) 0xFF4210BC;  /* called right after ProcessTwoInTwoOutJpegath(R) Start(%d); */
+        TITOL_SetArgs     = (void *) 0xFF35C9C0;  /* fills TTJ_Args struct; PictureSize(Mem1ToRaw) */
+        TITOL_Prepare     = (void *) 0xFF4210BC;  /* called right after ProcessTwoInTwoOutJpegath(R) Start(%d); */
                                                 /* calls [TTJ] GetPathResources and sets up the encoder for RAW */
-        TTL_RegisterCBR = (void *) 0xFF4200A0;  /* RegisterTwoInTwoOutJpegPathCompleteCBR */
-        TTL_SetFlags    = (void *) 0xFF368788;  /* alternate StartTwoInTwoOutJpegPath http://www.magiclantern.fm/forum/index.php?topic=18443.msg188721#msg188721 */
-        TTL_Start       = (void *) 0xFF421164;  /* called next; starts the EDmac transfers */
-        TTL_Stop        = (void *) 0xFF4202EC;  /* called right after sssStopMem1ToRawPath */
-        TTL_Finish      = (void *) 0xFF4211D4;  /* called next; calls UnlockEngineResources and returns output size from JpCoreCompleteCBR */
+        TITOL_RegisterCBR = (void *) 0xFF4200A0;  /* RegisterTwoInTwoOutJpegPathCompleteCBR */
+        TITOL_SetFlags    = (void *) 0xFF368788;  /* alternate StartTwoInTwoOutJpegPath http://www.magiclantern.fm/forum/index.php?topic=18443.msg188721#msg188721 */
+        TITOL_Start       = (void *) 0xFF421164;  /* called next; starts the EDmac transfers */
+        TITOL_Stop        = (void *) 0xFF4202EC;  /* called right after sssStopMem1ToRawPath */
+        TITOL_Finish      = (void *) 0xFF4211D4;  /* called next; calls UnlockEngineResources and returns output size from JpCoreCompleteCBR */
     }
 
     if (is_camera("EOSM", "2.0.2"))
     {
         /* ProcessTwoInTwoOutJpegath, EOSM 2.0.2 */
-        TTL_SetArgs     = (void *) 0xFF361498;  /* fills TTJ_Args struct; PictureSize(Mem1ToRaw) */
-        TTL_Prepare     = (void *) 0xFF429210;  /* called right after ProcessTwoInTwoOutJpegath(R) Start(%d); */
+        TITOL_SetArgs     = (void *) 0xFF361498;  /* fills TTJ_Args struct; PictureSize(Mem1ToRaw) */
+        TITOL_Prepare     = (void *) 0xFF429210;  /* called right after ProcessTwoInTwoOutJpegath(R) Start(%d); */
                                                 /* calls [TTJ] GetPathResources and sets up the encoder for RAW */
-        TTL_RegisterCBR = (void *) 0xFF4281F4;  /* RegisterTwoInTwoOutJpegPathCompleteCBR */
-        TTL_SetFlags    = (void *) 0xFF36D124;  /* called next, with PictureType as arguments */
-        TTL_Start       = (void *) 0xFF4292B8;  /* called next; starts the EDmac transfers */
-        TTL_Stop        = (void *) 0xFF428440;  /* called right after sssStopMem1ToRawPath */
-        TTL_Finish      = (void *) 0xFF429328;  /* called next; calls UnlockEngineResources and returns output size from JpCoreCompleteCBR */
+        TITOL_RegisterCBR = (void *) 0xFF4281F4;  /* RegisterTwoInTwoOutJpegPathCompleteCBR */
+        TITOL_SetFlags    = (void *) 0xFF36D124;  /* called next, with PictureType as arguments */
+        TITOL_Start       = (void *) 0xFF4292B8;  /* called next; starts the EDmac transfers */
+        TITOL_Stop        = (void *) 0xFF428440;  /* called right after sssStopMem1ToRawPath */
+        TITOL_Finish      = (void *) 0xFF429328;  /* called next; calls UnlockEngineResources and returns output size from JpCoreCompleteCBR */
     }
     if (is_camera("100D", "1.0.1"))
     {
         /* ProcessTwoInTwoOutJpegath, 100D 1.0.1 */
-        TTL_SetArgs     = (void *) 0xFF3647D0;  /* fills TTJ_Args struct; PictureSize(Mem1ToRaw) */
-        TTL_Prepare     = (void *) 0xFF42Bf8C;  /* called right after ProcessTwoInTwoOutJpegath(R) Start(%d); */
+        TITOL_SetArgs     = (void *) 0xFF3647D0;  /* fills TTJ_Args struct; PictureSize(Mem1ToRaw) */
+        TITOL_Prepare     = (void *) 0xFF42Bf8C;  /* called right after ProcessTwoInTwoOutJpegath(R) Start(%d); */
                                                 /* calls [TTJ] GetPathResources and sets up the encoder for RAW */
-        TTL_RegisterCBR = (void *) 0xFF42AF70;  /* RegisterTwoInTwoOutJpegPathCompleteCBR */
-        TTL_SetFlags    = (void *) 0xFF363148;  /* called next, with PictureType as arguments */ 
-        TTL_Start       = (void *) 0xFF42c034;  /* called next; starts the EDmac transfers */
-        TTL_Stop        = (void *) 0xFF42B1BC;  /* called right after sssStopMem1ToRawPath */
-        TTL_Finish      = (void *) 0xFF42C0A4;  /* called next; calls UnlockEngineResources and returns output size from JpCoreCompleteCBR */
+        TITOL_RegisterCBR = (void *) 0xFF42AF70;  /* RegisterTwoInTwoOutJpegPathCompleteCBR */
+        TITOL_SetFlags    = (void *) 0xFF363148;  /* called next, with PictureType as arguments */
+        TITOL_Start       = (void *) 0xFF42c034;  /* called next; starts the EDmac transfers */
+        TITOL_Stop        = (void *) 0xFF42B1BC;  /* called right after sssStopMem1ToRawPath */
+        TITOL_Finish      = (void *) 0xFF42C0A4;  /* called next; calls UnlockEngineResources and returns output size from JpCoreCompleteCBR */
     }
 
     if (is_camera("6D", "1.1.6"))
     {
         /* ProcessTwoInTwoOutLosslessPath, 6D 1.1.6 */
-        TTL_SetArgs     = (void *) 0xFF3491C8;  /* fills TTL_Args struct; PictureSize(Mem1ToRaw) */
-        TTL_Prepare     = (void *) 0xFF4129BC;  /* called right after ProcessTwoInTwoOutLosslessPath(R) Start; */
-                                                /* calls [TTL] GetPathResources and sets up the encoder for RAW/SRAW/MRAW */
-        TTL_RegisterCBR = (void *) 0xFF411A44;  /* RegisterTwoInTwoOutLosslessPathCompleteCBR */
-        TTL_SetFlags    = (void *) 0xFF359C78;  /* called next, with PictureType as arguments */
-        TTL_Start       = (void *) 0xFF412A2C;  /* called next; starts the EDmac transfers */
-        TTL_Stop        = (void *) 0xFF412A64;  /* called right after sssStopMem1ToRawPath */
-        TTL_Finish      = (void *) 0xFF412A9C;  /* called next; calls UnlockEngineResources and returns output size from JpCoreCompleteCBR */
+        TITOL_SetArgs     = (void *) 0xFF3491C8;  /* fills TITOL_Args struct; PictureSize(Mem1ToRaw) */
+        TITOL_Prepare     = (void *) 0xFF4129BC;  /* called right after ProcessTwoInTwoOutLosslessPath(R) Start; */
+                                                /* calls [TITOL] GetPathResources and sets up the encoder for RAW/SRAW/MRAW */
+        TITOL_RegisterCBR = (void *) 0xFF411A44;  /* RegisterTwoInTwoOutLosslessPathCompleteCBR */
+        TITOL_SetFlags    = (void *) 0xFF359C78;  /* called next, with PictureType as arguments */
+        TITOL_Start       = (void *) 0xFF412A2C;  /* called next; starts the EDmac transfers */
+        TITOL_Stop        = (void *) 0xFF412A64;  /* called right after sssStopMem1ToRawPath */
+        TITOL_Finish      = (void *) 0xFF412A9C;  /* called next; calls UnlockEngineResources and returns output size from JpCoreCompleteCBR */
     }
 
     if (is_camera("70D", "1.1.2"))
     {
         /* ProcessTwoInTwoOutLosslessPath, 70D 1.1.2 */
-        TTL_SetArgs     = (void *) 0xFF362174;  /* fills TTL_Args struct; PictureSize(Mem1ToRaw) */
-        TTL_Prepare     = (void *) 0xFF438404;  /* called right after ProcessTwoInTwoOutLosslessPath(R) Start; */
-                                                /* calls [TTL] GetPathResources and sets up the encoder for RAW/SRAW/MRAW */
-        TTL_RegisterCBR = (void *) 0xFF43748C;  /* RegisterTwoInTwoOutLosslessPathCompleteCBR */
-        TTL_SetFlags    = (void *) 0xFF372AE8;  /* called next, with PictureType as arguments */
-        TTL_Start       = (void *) 0xFF438474;  /* called next; starts the EDmac transfers */
-        TTL_Stop        = (void *) 0xFF4384AC;  /* called right after sssStopMem1ToRawPath */
-        TTL_Finish      = (void *) 0xFF4384E4;  /* called next; calls UnlockEngineResources and returns output size from JpCoreCompleteCBR */
+        TITOL_SetArgs     = (void *) 0xFF362174;  /* fills TITOL_Args struct; PictureSize(Mem1ToRaw) */
+        TITOL_Prepare     = (void *) 0xFF438404;  /* called right after ProcessTwoInTwoOutLosslessPath(R) Start; */
+                                                /* calls [TITOL] GetPathResources and sets up the encoder for RAW/SRAW/MRAW */
+        TITOL_RegisterCBR = (void *) 0xFF43748C;  /* RegisterTwoInTwoOutLosslessPathCompleteCBR */
+        TITOL_SetFlags    = (void *) 0xFF372AE8;  /* called next, with PictureType as arguments */
+        TITOL_Start       = (void *) 0xFF438474;  /* called next; starts the EDmac transfers */
+        TITOL_Stop        = (void *) 0xFF4384AC;  /* called right after sssStopMem1ToRawPath */
+        TITOL_Finish      = (void *) 0xFF4384E4;  /* called next; calls UnlockEngineResources and returns output size from JpCoreCompleteCBR */
     }
 
     lossless_sem = create_named_semaphore(NULL, SEM_CREATE_LOCKED);
@@ -207,7 +207,7 @@ int lossless_init(void)
             0x260003,
         };
 
-        TTL_ResLock = CreateResLockEntry(resources, COUNT(resources));
+        TITOL_ResLock = CreateResLockEntry(resources, COUNT(resources));
     }
     else if (is_camera("5D3", "*") || is_camera("6D", "*"))
     {
@@ -229,7 +229,7 @@ int lossless_init(void)
             0x260003,
         };
         
-        TTL_ResLock = CreateResLockEntry(resources, COUNT(resources));
+        TITOL_ResLock = CreateResLockEntry(resources, COUNT(resources));
     }
     else if (is_camera("70D", "*"))
     {
@@ -240,7 +240,7 @@ int lossless_init(void)
             0x2002d,    /* Write connection 45 (compressed output) */
           //0x20016,    /* Write connection 22 (for WR2 - not used) */
             0x50034,
-          //0x5002d,    /* workaround, TTL_Prepare stucks otherwise if called in LV */
+          //0x5002d,    /* workaround, TITOL_Prepare stucks otherwise if called in LV */
             0x50010,
             0x90001,
             0x230000,
@@ -251,16 +251,16 @@ int lossless_init(void)
             0x260003,
         };
         
-        TTL_ResLock = CreateResLockEntry(resources, COUNT(resources));
+        TITOL_ResLock = CreateResLockEntry(resources, COUNT(resources));
     }
     
     /* optionally initialize the decompression routines */
     decompress_init();
 
     /* return 1 if everything looks alright */
-    if (TTL_Start != NULL
+    if (TITOL_Start != NULL
         && lossless_sem != NULL
-        && TTL_ResLock != NULL)
+        && TITOL_ResLock != NULL)
         return 1;
     else
         return 0;
@@ -275,26 +275,26 @@ int lossless_compress_raw_rectangle(
     int width, int height
 )
 {
-    if (!TTL_ResLock || !lossless_sem || !TTL_Start)
+    if (!TITOL_ResLock || !lossless_sem || !TITOL_Start)
     {
         /* not initialized */
         return -1;
     }
 
     /* setup photo quality (valid values: 0=RAW, 1=MRAW, 2=SRAW, 14, 15) */
-    TTL_SetArgs(0, &TTL_Args, 0);
+    TITOL_SetArgs(0, &TITOL_Args, 0);
 
     /* trick the encoder so it configures slice width = image width */
     /* we'll have two slices on top of each other; this will give
      * valid lossless DNG as well, if we prepend a header :)
      */
-    TTL_Args.xRes = width;
-    TTL_Args.yRes = height;
+    TITOL_Args.xRes = width;
+    TITOL_Args.yRes = height;
 
     /* Default EDMAC channels may be used in LiveView;
      * use the ones from edmac_memcpy instead */
-    TTL_Args.RD1_Channel = edmac_read_chan;
-    TTL_Args.WR1_Channel = edmac_write_chan;
+    TITOL_Args.RD1_Channel = edmac_read_chan;
+    TITOL_Args.WR1_Channel = edmac_write_chan;
 
     /* set starting point (top-left corner) */
     /* we need to skip a multiple of 8 pixels horizontally for raw_pixblock alignment
@@ -304,14 +304,14 @@ int lossless_compress_raw_rectangle(
         + ((src_x/8*8) + (src_y/2*2) * src_width) * 14/8;
 
     /* set buffers */
-    TTL_Args.WR1_MemSuite = dst_suite;
-    TTL_Args.WR2_Address  = 0;
-    TTL_Args.RD1_Address  = (void *) src_adjusted;
+    TITOL_Args.WR1_MemSuite = dst_suite;
+    TITOL_Args.WR2_Address  = 0;
+    TITOL_Args.RD1_Address  = (void *) src_adjusted;
 
     /* to check whether the compression was successful */
     /* note: in dummy mode, dst_suite is NULL - don't check this case */
-    void * WR1_Address = (TTL_Args.WR1_MemSuite)
-        ? GetMemoryAddressOfMemoryChunk(GetFirstChunkFromSuite(TTL_Args.WR1_MemSuite))
+    void * WR1_Address = (TITOL_Args.WR1_MemSuite)
+        ? GetMemoryAddressOfMemoryChunk(GetFirstChunkFromSuite(TITOL_Args.WR1_MemSuite))
         : 0;
 
     if (WR1_Address)
@@ -320,7 +320,7 @@ int lossless_compress_raw_rectangle(
     }
 
     /* configure the processing modules */
-    TTL_Prepare(TTL_ResLock, &TTL_Args);
+    TITOL_Prepare(TITOL_ResLock, &TITOL_Args);
 
     if (is_camera("6D", "*") ||
         is_camera("650D", "*"))
@@ -392,29 +392,29 @@ int lossless_compress_raw_rectangle(
         .off1b  = src_width * 14/8 - width * 14/8,
     };
 
-    SetEDmac(TTL_Args.RD1_Channel, TTL_Args.RD1_Address, &RD1_info, TTL_Args.RD1_Flags);
+    SetEDmac(TITOL_Args.RD1_Channel, TITOL_Args.RD1_Address, &RD1_info, TITOL_Args.RD1_Flags);
 
     if (verbose >= 2)
     {
         const char * WR1_SizeFmt = format_memory_size(GetSizeOfMemoryChunk(GetFirstChunkFromSuite(dst_suite)));
-        printf("[TTL] %dx%d %dbpp\n", TTL_Args.xRes, TTL_Args.yRes, TTL_Args.SamplePrecision);
-        printf(" WR1: %x EDMAC#%d<%d> (%x %s)\n",  WR1_Address,  TTL_Args.WR1_Channel, TTL_Args.WR1_Connection, TTL_Args.WR1_MemSuite, WR1_SizeFmt);
-        printf(" WR2: %x EDMAC#%d<%d>\n", TTL_Args.WR2_Address,  TTL_Args.WR2_Channel, TTL_Args.WR2_Connection);
-        printf(" RD1: %x EDMAC#%d<%d>\n", TTL_Args.RD1_Address,  TTL_Args.RD1_Channel, TTL_Args.RD1_Connection);
-        printf(" RD2: %x EDMAC#%d<%d>\n", TTL_Args.RD2_Address,  TTL_Args.RD1_Channel, TTL_Args.RD2_Connection);
+        printf("[TITOL] %dx%d %dbpp\n", TITOL_Args.xRes, TITOL_Args.yRes, TITOL_Args.SamplePrecision);
+        printf(" WR1: %x EDMAC#%d<%d> (%x %s)\n",  WR1_Address,  TITOL_Args.WR1_Channel, TITOL_Args.WR1_Connection, TITOL_Args.WR1_MemSuite, WR1_SizeFmt);
+        printf(" WR2: %x EDMAC#%d<%d>\n", TITOL_Args.WR2_Address,  TITOL_Args.WR2_Channel, TITOL_Args.WR2_Connection);
+        printf(" RD1: %x EDMAC#%d<%d>\n", TITOL_Args.RD1_Address,  TITOL_Args.RD1_Channel, TITOL_Args.RD1_Connection);
+        printf(" RD2: %x EDMAC#%d<%d>\n", TITOL_Args.RD2_Address,  TITOL_Args.RD1_Channel, TITOL_Args.RD2_Connection);
     }
 
     /* register our CBR, to be called when finished */
-    TTL_RegisterCBR(4, LosslessCompleteCBR, 0);
+    TITOL_RegisterCBR(4, LosslessCompleteCBR, 0);
     
     /* this changes a few registers that appear to be bit fields */
-    TTL_SetFlags(0x10000);
+    TITOL_SetFlags(0x10000);
 
     /* time the operation */
     start_time = get_us_clock();
 
     /* this starts the EDmac channels */
-    TTL_Start(&TTL_Args);
+    TITOL_Start(&TITOL_Args);
 
     /* wait until finished */
     int err = take_semaphore(lossless_sem, 1000);
@@ -422,13 +422,13 @@ int lossless_compress_raw_rectangle(
     if (verbose >= 2)
     {
         uint32_t stop_time = get_us_clock();
-        printf("[TTL] Elapsed time: %d us\n", (int)(stop_time - start_time));
+        printf("[TITOL] Elapsed time: %d us\n", (int)(stop_time - start_time));
     }
 
     /* stop processing; this will report output size */
     uint32_t output_size = 0;
-    TTL_Stop(&TTL_Args);
-    TTL_Finish(TTL_ResLock, &TTL_Args, &output_size);
+    TITOL_Stop(&TITOL_Args);
+    TITOL_Finish(TITOL_ResLock, &TITOL_Args, &output_size);
 
     if (verbose >= 1)
     {
@@ -436,7 +436,7 @@ int lossless_compress_raw_rectangle(
         uint32_t input_size = RD1_info.xb * (RD1_info.yb + 1);
 
         int ratio_x100 = output_size * 10000.0 / input_size;
-        printf("[TTL] Output size : %s (%s%d.%02d%%)\n", format_memory_size(output_size), FMT_FIXEDPOINT2(ratio_x100));
+        printf("[TITOL] Output size : %s (%s%d.%02d%%)\n", format_memory_size(output_size), FMT_FIXEDPOINT2(ratio_x100));
     }
 
     if (err)
