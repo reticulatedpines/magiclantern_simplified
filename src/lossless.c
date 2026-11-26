@@ -6,50 +6,50 @@
 #ifdef FEATURE_LOSSLESS_COMPRESS
 struct TwoInTwoOutLosslessPath_args
 { 
-  uint32_t * ResLockKey;
+  uint32_t *ResLockKey;
   uint32_t   ResLockKeySize;
-  uint32_t * engio_cmd_1_prepare;
-  uint32_t * engio_cmd_2_prepare;
-  uint32_t * engio_cmd_pre_jpcore;
-  uint32_t * engio_cmd_post_jpcore;
-  uint32_t * engio_cmd_stop;
-  uint32_t * engio_cmd_6_prepare;
-  uint32_t * engio_cmd_7_prepare;
-  uint32_t * engio_cmd_8_HIV_PPR;
-  uint16_t * PPR_table;
-  uint32_t * goes_to_obinteg_C0F0E000_size_0x188;
-  uint32_t * goes_to_C0F21000_size_0x7E0;
-  uint32_t * LuckyEnable_goes_to_C0F20000_size_0x1000;
-  uint16_t   LuckyEnable;
-  uint16_t   xRes;
-  uint16_t   yRes;
-  uint16_t   off_0x3E;
-  uint32_t   SamplePrecision;
-  uint32_t   off_0x44;
-  uint32_t   RD1_Channel;
-  uint32_t   RD1_StartFlags;
-  uint32_t   RD1_Flags;
-  uint32_t   RD1_Connection;
-  void *     RD1_Address;
-  uint32_t   RD1_Offset;
-  uint32_t   RD2_Channel;
-  uint32_t   RD2_StartFlags;
-  uint32_t   RD2_Flags;
-  uint32_t   RD2_Connection;
-  void *     RD2_Address;
-  uint32_t   RD2_Offset;
-  uint32_t   WR1_Channel;
-  uint32_t   WR1_StartFlags;
-  uint32_t   WR1_Flags;
-  uint32_t   WR1_Connection;
-  struct memSuite * WR1_MemSuite;
-  uint32_t   off_0x8C;
-  uint32_t   WR2_Channel;
-  uint32_t   WR2_StartFlags;
-  uint32_t   WR2_Flags;
-  uint32_t   WR2_Connection;
-  void *     WR2_Address;
-  uint32_t   WR2_Offset;
+  uint32_t *engio_cmd_1_prepare;
+  uint32_t *engio_cmd_2_prepare;
+  uint32_t *engio_cmd_pre_jpcore;
+  uint32_t *engio_cmd_post_jpcore;
+  uint32_t *engio_cmd_stop;
+  uint32_t *engio_cmd_6_prepare;
+  uint32_t *engio_cmd_7_prepare;
+  uint32_t *engio_cmd_8_HIV_PPR;
+  uint16_t *PPR_table;
+  uint32_t *goes_to_obinteg_C0F0E000_size_0x188;
+  uint32_t *goes_to_C0F21000_size_0x7E0;
+  uint32_t *LuckyEnable_goes_to_C0F20000_size_0x1000;
+  uint16_t  LuckyEnable;
+  uint16_t  xRes;
+  uint16_t  yRes;
+  uint16_t  off_0x3E;
+  uint32_t  SamplePrecision;
+  uint32_t  off_0x44;
+  uint32_t  RD1_Channel;
+  uint32_t  RD1_StartFlags;
+  uint32_t  RD1_Flags;
+  uint32_t  RD1_Connection;
+  void     *RD1_Address;
+  uint32_t  RD1_Offset;
+  uint32_t  RD2_Channel;
+  uint32_t  RD2_StartFlags;
+  uint32_t  RD2_Flags;
+  uint32_t  RD2_Connection;
+  void     *RD2_Address;
+  uint32_t  RD2_Offset;
+  uint32_t  WR1_Channel;
+  uint32_t  WR1_StartFlags;
+  uint32_t  WR1_Flags;
+  uint32_t  WR1_Connection;
+  struct memSuite *WR1_MemSuite;
+  uint32_t  off_0x8C;
+  uint32_t  WR2_Channel;
+  uint32_t  WR2_StartFlags;
+  uint32_t  WR2_Flags;
+  uint32_t  WR2_Connection;
+  void     *WR2_Address;
+  uint32_t  WR2_Offset;
 };
 
 static struct TwoInTwoOutLosslessPath_args TITOL_Args;
@@ -90,7 +90,7 @@ extern const uint32_t edmac_read_chan;
 static void decompress_init(void);
 
 // returns 1 for success, 0 for failure
-static void lossless_init(void* unused)
+static void lossless_init(void *unused)
 {
     if (is_lossless_initialised)
         return; // should only be set if init succeeded previously
@@ -174,7 +174,7 @@ static uint32_t start_time = 0;
 
 /* returns output size if successful, negative on error */
 int lossless_compress_raw_rectangle(
-    struct memSuite * dst_suite, void * src,
+    struct memSuite *dst_suite, void *src,
     int src_width, int src_x, int src_y,
     int width, int height
 )
@@ -207,7 +207,7 @@ int lossless_compress_raw_rectangle(
     /* set buffers */
     TITOL_Args.WR1_MemSuite = dst_suite;
     TITOL_Args.WR2_Address  = 0;
-    TITOL_Args.RD1_Address  = (void *) src_adjusted;
+    TITOL_Args.RD1_Address  = (void *)src_adjusted;
 
     /* to check whether the compression was successful */
     /* note: in dummy mode, dst_suite is NULL - don't check this case */
@@ -354,7 +354,7 @@ int lossless_compress_raw_rectangle(
     return output_size;
 }
 
-int lossless_compress_raw(struct raw_info * raw_info, struct memSuite * output_memsuite)
+int lossless_compress_raw(struct raw_info *raw_info, struct memSuite *output_memsuite)
 {
     return lossless_compress_raw_rectangle(
         output_memsuite, raw_info->buffer,
@@ -408,7 +408,7 @@ static void DecodeLossless_ReadCBR(int *done)
 }
 
 int lossless_decompress_raw(
-    struct memSuite * src, void * dst,
+    struct memSuite *src, void *dst,
     int width, int height,
     int output_bpp
 )
