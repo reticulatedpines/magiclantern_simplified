@@ -298,6 +298,21 @@ NSTUB(    0xBB80,  task_trampoline)
 // NSTUB(    ???,  current_task_ctx)                        /* present on 7D.203 */
 // NSTUB(    ???,  next_task_ctx)                           /* present on 7D.203 */
 
+// TwoInTwoOutLosslessPath related.  Some of these are not functions, but midway through functions
+NSTUB(0xFF35C9C0,  TITOL_SetArgs)     // fills TITOL_Args struct; PictureSize(Mem2ToRaw)
+NSTUB(0xFF4210BC,  TITOL_Prepare)     // called right after ProcessTwoInTwoOutLosslessPath(R) Start;
+                                      // calls [TITOL] GetPathResources and sets up the encoder for RAW/SRAW/MRAW
+NSTUB(0xFF4200A0,  TITOL_RegisterCBR) // RegisterTwoInTwoOutLosslessPathCompleteCBR
+NSTUB(0xFF368788,  TITOL_SetFlags)    // alternate StartTwoInTwoOutJpegPath,
+                                      // http://www.magiclantern.fm/forum/index.php?topic=18443.msg188721#msg188721
+NSTUB(0xFF421164,  TITOL_Start)       // called next; starts the EDmac transfers
+NSTUB(0xFF4202EC,  TITOL_Stop)        // called right after sssStopMem1ToRawPath
+NSTUB(0xFF4211D4,  TITOL_Finish)      // called next; calls UnlockEngineResources and returns output size from JpCoreCompleteCBR
+// lossless decode:
+NSTUB(0xFF4259F4,  Setup_DecodeLosslessRawPath)
+NSTUB(0xFF425ABC,  Start_DecodeLosslessPath)
+NSTUB(0xFF425C20,  Cleanup_DecodeLosslessPath)
+
 /** Misc **/
 NSTUB(0xFF130A44,  LoadCalendarFromRTC)                     // xref: called by exceptionhandlercbr
 NSTUB(   0x14EE4,  vsnprintf)                  // not sure it gets called from RAM

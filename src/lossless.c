@@ -1,9 +1,9 @@
 #include "dryos.h"
-#include "module.h"
 #include "lens.h"
 #include "raw.h"
 #include "edmac.h"
 
+#ifdef FEATURE_LOSSLESS_COMPRESS
 struct TwoInTwoOutLosslessPath_args
 { 
   uint32_t * ResLockKey;
@@ -55,6 +55,7 @@ struct TwoInTwoOutLosslessPath_args
 static struct TwoInTwoOutLosslessPath_args TITOL_Args;
 static struct LockEntry *TITOL_ResLock = NULL;
 static struct semaphore *lossless_sem = NULL;
+static volatile int is_lossless_initialised = 0;
 static int verbose = 0;
 
 static void LosslessCompleteCBR()
@@ -66,204 +67,102 @@ static void LosslessCompleteCBR()
 /* pack two 16-bit values into a 32-bit one */
 #define PACK32(lo,hi) (((uint32_t)(lo) & 0xFFFF) | ((uint32_t)(hi) << 16))
 
-static void (*TITOL_SetArgs)(int unused, void * TITOL_Args, int PictureSize) = NULL;
-static void (*TITOL_Prepare)(void * ResLock, void * TITOL_Args) = NULL;
-static void (*TITOL_RegisterCBR)(int id, void * cbr, void * cbr_arg) = NULL;
-static void (*TITOL_SetFlags)(int PictureType) = NULL;
-static void (*TITOL_Start)(void * TITOL_Args) = NULL;
-static void (*TITOL_Stop)(void * TITOL_Args) = NULL;
-static void (*TITOL_Finish)(void * ResLock, void * TITOL_Args, uint32_t * output_size) = NULL;
+// Canon calls this system TwoInTwoOut, it has multiple functions.
+// One is lossless, LJ92 compression.  ROMs use strings [TTL] and [TTJ],
+// but TTL has obvious scope for confusion with Through The Lens, so we use TITOL.
+void TITOL_SetArgs(int unused, void *TITOL_Args, int PictureSize);
+void TITOL_Prepare(void *ResLock, void *TITOL_Args);
+void TITOL_RegisterCBR(int id, void *cbr, void *cbr_arg);
+void TITOL_SetFlags(int PictureType);
+void TITOL_Start(void *TITOL_Args);
+void TITOL_Stop(void *TITOL_Args);
+void TITOL_Finish(void *ResLock, void *TITOL_Args, uint32_t *output_size);
 
 /* edmac.c */
 extern const uint32_t edmac_write_chan;
 extern const uint32_t edmac_read_chan;
 
 static void decompress_init(void);
+
+// returns 1 for success, 0 for failure
 int lossless_init(void)
 {
-    if (is_camera("5D3", "1.1.3"))
-    {
-        /* ProcessTwoInTwoOutLosslessPath, 5D3 1.1.3 */
-        TITOL_SetArgs     = (void *) 0xFF32330C;  /* fills TITOL_Args struct; PictureSize(Mem1ToRaw) */
-        TITOL_Prepare     = (void *) 0xFF3D4680;  /* called right after ProcessTwoInTwoOutLosslessPath(R) Start; */
-                                                /* calls [TITOL] GetPathResources and sets up the encoder for RAW/SRAW/MRAW */
-        TITOL_RegisterCBR = (void *) 0xFF3D3774;  /* RegisterTwoInTwoOutLosslessPathCompleteCBR */
-        TITOL_SetFlags    = (void *) 0xFF32B418;  /* called next, with PictureType as arguments */
-        TITOL_Start       = (void *) 0xFF3D46F0;  /* called next; starts the EDmac transfers */
-        TITOL_Stop        = (void *) 0xFF3D4728;  /* called right after sssStopMem1ToRawPath */
-        TITOL_Finish      = (void *) 0xFF3D4760;  /* called next; calls UnlockEngineResources and returns output size from JpCoreCompleteCBR */
-    }
+    if (is_lossless_initialised)
+        return 1; // should only be set if init succeeded previously; report success
 
-    if (is_camera("5D3", "1.2.3"))
-    {
-        /* ProcessTwoInTwoOutLosslessPath, 5D3 1.2.3 */
-        TITOL_SetArgs     = (void *) 0xFF327DE8;  /* fills TITOL_Args struct; PictureSize(Mem1ToRaw) */
-        TITOL_Prepare     = (void *) 0xFF3DD574;  /* called right after ProcessTwoInTwoOutLosslessPath(R) Start; */
-                                                /* calls [TITOL] GetPathResources and sets up the encoder for RAW/SRAW/MRAW */
-        TITOL_RegisterCBR = (void *) 0xFF3DC668;  /* RegisterTwoInTwoOutLosslessPathCompleteCBR */
-        TITOL_SetFlags    = (void *) 0xFF32FF2C;  /* called next, with PictureType as arguments */
-        TITOL_Start       = (void *) 0xFF3DD5E4;  /* called next; starts the EDmac transfers */
-        TITOL_Stop        = (void *) 0xFF3DD61C;  /* called right after sssStopMem1ToRawPath */
-        TITOL_Finish      = (void *) 0xFF3DD654;  /* called next; calls UnlockEngineResources and returns output size from JpCoreCompleteCBR */
-    }
+    if (lossless_sem == NULL)
+        lossless_sem = create_named_semaphore(NULL, SEM_CREATE_LOCKED);
 
-    if (is_camera("700D", "1.1.5"))
-    {
-        /* ProcessTwoInTwoOutJpegath, 700D 1.1.5 */
-        TITOL_SetArgs     = (void *) 0xFF35F510;  /* fills TTJ_Args struct; PictureSize(Mem1ToRaw) */
-        TITOL_Prepare     = (void *) 0xFF424BA4;  /* called right after ProcessTwoInTwoOutJpegath(R) Start(%d); */
-                                                /* calls [TTJ] GetPathResources and sets up the encoder for RAW */
-        TITOL_RegisterCBR = (void *) 0xFF423B88;  /* RegisterTwoInTwoOutJpegPathCompleteCBR */
-        TITOL_SetFlags    = (void *) 0xFF36B2D8;  /* alternate StartTwoInTwoOutJpegPath http://www.magiclantern.fm/forum/index.php?topic=18443.msg188721#msg188721 */
-        TITOL_Start       = (void *) 0xFF424C4C;  /* called next; starts the EDmac transfers */
-        TITOL_Stop        = (void *) 0xFF423DD4;  /* called right after sssStopMem1ToRawPath */
-        TITOL_Finish      = (void *) 0xFF424CBC;  /* called next; calls UnlockEngineResources and returns output size from JpCoreCompleteCBR */
-    }
+    if (lossless_sem == NULL)
+        return 0;
 
-    if (is_camera("650D", "1.0.4"))
-    {
-        /* ProcessTwoInTwoOutJpegath, 650D 1.0.4 */
-        TITOL_SetArgs     = (void *) 0xFF35C9C0;  /* fills TTJ_Args struct; PictureSize(Mem1ToRaw) */
-        TITOL_Prepare     = (void *) 0xFF4210BC;  /* called right after ProcessTwoInTwoOutJpegath(R) Start(%d); */
-                                                /* calls [TTJ] GetPathResources and sets up the encoder for RAW */
-        TITOL_RegisterCBR = (void *) 0xFF4200A0;  /* RegisterTwoInTwoOutJpegPathCompleteCBR */
-        TITOL_SetFlags    = (void *) 0xFF368788;  /* alternate StartTwoInTwoOutJpegPath http://www.magiclantern.fm/forum/index.php?topic=18443.msg188721#msg188721 */
-        TITOL_Start       = (void *) 0xFF421164;  /* called next; starts the EDmac transfers */
-        TITOL_Stop        = (void *) 0xFF4202EC;  /* called right after sssStopMem1ToRawPath */
-        TITOL_Finish      = (void *) 0xFF4211D4;  /* called next; calls UnlockEngineResources and returns output size from JpCoreCompleteCBR */
-    }
+#if defined(CONFIG_700D) || defined(CONFIG_650D) || defined(CONFIG_EOSM) || defined(CONFIG_100D)
+    uint32_t resources[] = {
+        0x00000 | edmac_channel_to_index(edmac_write_chan),
+        0x10000 | edmac_channel_to_index(edmac_read_chan),
+        0x20005,
+        0x20016,
+        0x30002,
+        0x50034,
+        0x5002d,
+        0x50010,
+        0x90001,
+        0x90000,
+        0xa0000,
+        0x160000,
+        0x260000,
+        0x260001,
+        0x260002,
+        0x260003,
+    };
+#elif defined(CONFIG_5D3) || defined(CONFIG_6D)
+    uint32_t resources[] = {
+        0x00000 | edmac_channel_to_index(edmac_write_chan),
+        0x10000 | edmac_channel_to_index(edmac_read_chan),
+        0x30001,    /* Read connection 1 (uncompressed input) */
+        0x2002d,    /* Write connection 45 (compressed output) */
+      //0x20016,    /* Write connection 22 (for WR2 - not used) */
+        0x50034,
+        0x5002d,
+        0x50010,
+        0x90001,
+        0x230000,
+        0x160000,
+        0x260000,
+        0x260001,
+        0x260002,
+        0x260003,
+    };
+#elif defined(CONFIG_70D)
+    uint32_t resources[] = {
+        0x00000 | edmac_channel_to_index(edmac_write_chan),
+        0x10000 | edmac_channel_to_index(edmac_read_chan),
+        0x30001,    /* Read connection 1 (uncompressed input) */
+        0x2002d,    /* Write connection 45 (compressed output) */
+      //0x20016,    /* Write connection 22 (for WR2 - not used) */
+        0x50034,
+      //0x5002d,    /* workaround, TITOL_Prepare stucks otherwise if called in LV */
+        0x50010,
+        0x90001,
+        0x230000,
+        0x160000,
+        0x260000,
+        0x260001,
+        0x260002,
+        0x260003,
+    };
+#else
+    return 0; // error, cannot init
+#endif
+    TITOL_ResLock = CreateResLockEntry(resources, COUNT(resources));
+    if (TITOL_ResLock == NULL)
+        return 0;
 
-    if (is_camera("EOSM", "2.0.2"))
-    {
-        /* ProcessTwoInTwoOutJpegath, EOSM 2.0.2 */
-        TITOL_SetArgs     = (void *) 0xFF361498;  /* fills TTJ_Args struct; PictureSize(Mem1ToRaw) */
-        TITOL_Prepare     = (void *) 0xFF429210;  /* called right after ProcessTwoInTwoOutJpegath(R) Start(%d); */
-                                                /* calls [TTJ] GetPathResources and sets up the encoder for RAW */
-        TITOL_RegisterCBR = (void *) 0xFF4281F4;  /* RegisterTwoInTwoOutJpegPathCompleteCBR */
-        TITOL_SetFlags    = (void *) 0xFF36D124;  /* called next, with PictureType as arguments */
-        TITOL_Start       = (void *) 0xFF4292B8;  /* called next; starts the EDmac transfers */
-        TITOL_Stop        = (void *) 0xFF428440;  /* called right after sssStopMem1ToRawPath */
-        TITOL_Finish      = (void *) 0xFF429328;  /* called next; calls UnlockEngineResources and returns output size from JpCoreCompleteCBR */
-    }
-    if (is_camera("100D", "1.0.1"))
-    {
-        /* ProcessTwoInTwoOutJpegath, 100D 1.0.1 */
-        TITOL_SetArgs     = (void *) 0xFF3647D0;  /* fills TTJ_Args struct; PictureSize(Mem1ToRaw) */
-        TITOL_Prepare     = (void *) 0xFF42Bf8C;  /* called right after ProcessTwoInTwoOutJpegath(R) Start(%d); */
-                                                /* calls [TTJ] GetPathResources and sets up the encoder for RAW */
-        TITOL_RegisterCBR = (void *) 0xFF42AF70;  /* RegisterTwoInTwoOutJpegPathCompleteCBR */
-        TITOL_SetFlags    = (void *) 0xFF363148;  /* called next, with PictureType as arguments */
-        TITOL_Start       = (void *) 0xFF42c034;  /* called next; starts the EDmac transfers */
-        TITOL_Stop        = (void *) 0xFF42B1BC;  /* called right after sssStopMem1ToRawPath */
-        TITOL_Finish      = (void *) 0xFF42C0A4;  /* called next; calls UnlockEngineResources and returns output size from JpCoreCompleteCBR */
-    }
-
-    if (is_camera("6D", "1.1.6"))
-    {
-        /* ProcessTwoInTwoOutLosslessPath, 6D 1.1.6 */
-        TITOL_SetArgs     = (void *) 0xFF3491C8;  /* fills TITOL_Args struct; PictureSize(Mem1ToRaw) */
-        TITOL_Prepare     = (void *) 0xFF4129BC;  /* called right after ProcessTwoInTwoOutLosslessPath(R) Start; */
-                                                /* calls [TITOL] GetPathResources and sets up the encoder for RAW/SRAW/MRAW */
-        TITOL_RegisterCBR = (void *) 0xFF411A44;  /* RegisterTwoInTwoOutLosslessPathCompleteCBR */
-        TITOL_SetFlags    = (void *) 0xFF359C78;  /* called next, with PictureType as arguments */
-        TITOL_Start       = (void *) 0xFF412A2C;  /* called next; starts the EDmac transfers */
-        TITOL_Stop        = (void *) 0xFF412A64;  /* called right after sssStopMem1ToRawPath */
-        TITOL_Finish      = (void *) 0xFF412A9C;  /* called next; calls UnlockEngineResources and returns output size from JpCoreCompleteCBR */
-    }
-
-    if (is_camera("70D", "1.1.2"))
-    {
-        /* ProcessTwoInTwoOutLosslessPath, 70D 1.1.2 */
-        TITOL_SetArgs     = (void *) 0xFF362174;  /* fills TITOL_Args struct; PictureSize(Mem1ToRaw) */
-        TITOL_Prepare     = (void *) 0xFF438404;  /* called right after ProcessTwoInTwoOutLosslessPath(R) Start; */
-                                                /* calls [TITOL] GetPathResources and sets up the encoder for RAW/SRAW/MRAW */
-        TITOL_RegisterCBR = (void *) 0xFF43748C;  /* RegisterTwoInTwoOutLosslessPathCompleteCBR */
-        TITOL_SetFlags    = (void *) 0xFF372AE8;  /* called next, with PictureType as arguments */
-        TITOL_Start       = (void *) 0xFF438474;  /* called next; starts the EDmac transfers */
-        TITOL_Stop        = (void *) 0xFF4384AC;  /* called right after sssStopMem1ToRawPath */
-        TITOL_Finish      = (void *) 0xFF4384E4;  /* called next; calls UnlockEngineResources and returns output size from JpCoreCompleteCBR */
-    }
-
-    lossless_sem = create_named_semaphore(NULL, SEM_CREATE_LOCKED);
-    
-    if (is_camera("700D", "*") || is_camera("650D", "*") || is_camera("EOSM", "*") || is_camera("100D", "*"))
-    {
-        uint32_t resources[] = {
-            0x00000 | edmac_channel_to_index(edmac_write_chan),
-            0x10000 | edmac_channel_to_index(edmac_read_chan),
-            0x20005,
-            0x20016,
-            0x30002,
-            0x50034,
-            0x5002d,
-            0x50010,
-            0x90001,
-            0x90000,
-            0xa0000,
-            0x160000,
-            0x260000,
-            0x260001,
-            0x260002,
-            0x260003,
-        };
-
-        TITOL_ResLock = CreateResLockEntry(resources, COUNT(resources));
-    }
-    else if (is_camera("5D3", "*") || is_camera("6D", "*"))
-    {
-        uint32_t resources[] = {
-            0x00000 | edmac_channel_to_index(edmac_write_chan),
-            0x10000 | edmac_channel_to_index(edmac_read_chan),
-            0x30001,    /* Read connection 1 (uncompressed input) */
-            0x2002d,    /* Write connection 45 (compressed output) */
-          //0x20016,    /* Write connection 22 (for WR2 - not used) */
-            0x50034,
-            0x5002d,
-            0x50010,
-            0x90001,
-            0x230000,
-            0x160000,
-            0x260000,
-            0x260001,
-            0x260002,
-            0x260003,
-        };
-        
-        TITOL_ResLock = CreateResLockEntry(resources, COUNT(resources));
-    }
-    else if (is_camera("70D", "*"))
-    {
-        uint32_t resources[] = {
-            0x00000 | edmac_channel_to_index(edmac_write_chan),
-            0x10000 | edmac_channel_to_index(edmac_read_chan),
-            0x30001,    /* Read connection 1 (uncompressed input) */
-            0x2002d,    /* Write connection 45 (compressed output) */
-          //0x20016,    /* Write connection 22 (for WR2 - not used) */
-            0x50034,
-          //0x5002d,    /* workaround, TITOL_Prepare stucks otherwise if called in LV */
-            0x50010,
-            0x90001,
-            0x230000,
-            0x160000,
-            0x260000,
-            0x260001,
-            0x260002,
-            0x260003,
-        };
-        
-        TITOL_ResLock = CreateResLockEntry(resources, COUNT(resources));
-    }
-    
     /* optionally initialize the decompression routines */
     decompress_init();
 
-    /* return 1 if everything looks alright */
-    if (TITOL_Start != NULL
-        && lossless_sem != NULL
-        && TITOL_ResLock != NULL)
-        return 1;
-    else
-        return 0;
+    is_lossless_initialised = 1;
+    return 1; // success
 }
 
 static uint32_t start_time = 0;
@@ -275,11 +174,8 @@ int lossless_compress_raw_rectangle(
     int width, int height
 )
 {
-    if (!TITOL_ResLock || !lossless_sem || !TITOL_Start)
-    {
-        /* not initialized */
+    if (!is_lossless_initialised)
         return -1;
-    }
 
     /* setup photo quality (valid values: 0=RAW, 1=MRAW, 2=SRAW, 14, 15) */
     TITOL_SetArgs(0, &TITOL_Args, 0);
@@ -477,75 +373,22 @@ struct DecodeLossless_args
     int y_mul;
 };
 
-static void (*Setup_DecodeLosslessRawPath) (struct DecodeLossless_args *args, void (*read_cbr)(int *), void (*done_cbr)(int *), int *cbr_ctx, int *a5) = NULL;
-static void (*Start_DecodeLosslessPath) (struct memSuite *a1) = NULL;
-static void (*Cleanup_DecodeLosslessPath) (void) = NULL;
+void Setup_DecodeLosslessRawPath(struct DecodeLossless_args *args,
+                                 void (*read_cbr)(int *), void (*done_cbr)(int *), int *cbr_ctx,
+                                 int *a5);
+void Start_DecodeLosslessPath(struct memSuite *a1);
+void Cleanup_DecodeLosslessPath(void);
 static struct semaphore *decompress_sem = NULL;
 
 static void decompress_init(void)
 {
-    /* now check for the needed decompression functions */
-    if (is_camera("5D3", "1.1.3"))
-    {
-        Setup_DecodeLosslessRawPath = (void *) 0xFF3CB010;
-        Start_DecodeLosslessPath    = (void *) 0xFF3CB0D8;
-        Cleanup_DecodeLosslessPath  = (void *) 0xFF3CB23C;
-    }
-
-    if (is_camera("5D3", "1.2.3"))
-    {
-        Setup_DecodeLosslessRawPath = (void *) 0xff3d3f04;
-        Start_DecodeLosslessPath    = (void *) 0xff3d3fcc;
-        Cleanup_DecodeLosslessPath  = (void *) 0xff3d4130;
-    }
-    
-    if (is_camera("700D", "1.1.5"))
-    {
-        Setup_DecodeLosslessRawPath = (void *) 0xFF4294DC;
-        Start_DecodeLosslessPath    = (void *) 0xFF4295A4;
-        Cleanup_DecodeLosslessPath  = (void *) 0xFF429708;
-    }
-
-    if (is_camera("650D", "1.0.4"))
-    {
-        Setup_DecodeLosslessRawPath = (void *) 0xFF4259F4;
-        Start_DecodeLosslessPath    = (void *) 0xFF425ABC;
-        Cleanup_DecodeLosslessPath  = (void *) 0xFF425C20;
-    }
-
-    if (is_camera("EOSM", "2.0.2"))
-    {
-        Setup_DecodeLosslessRawPath = (void *) 0xFF42DBD0;
-        Start_DecodeLosslessPath    = (void *) 0xFF42DC98;
-        Cleanup_DecodeLosslessPath  = (void *) 0xFF42DDFC;
-    }
-
-    if (is_camera("100D", "1.0.1"))
-    {
-        Setup_DecodeLosslessRawPath = (void *) 0xFF42F4C8;
-        Start_DecodeLosslessPath    = (void *) 0xFF42F590;
-        Cleanup_DecodeLosslessPath  = (void *) 0xFF42F6F4;
-    }
-
-    if (is_camera("6D", "1.1.6"))
-    {
-        Setup_DecodeLosslessRawPath = (void *) 0xFF409218;
-        Start_DecodeLosslessPath    = (void *) 0xFF4092E0;
-        Cleanup_DecodeLosslessPath  = (void *) 0xFF409444;
-    }
-
-    if (is_camera("70D", "1.1.2"))
-    {
-        Setup_DecodeLosslessRawPath = (void *) 0xFF4309A4;
-        Start_DecodeLosslessPath    = (void *) 0xFF430A6C;
-        Cleanup_DecodeLosslessPath  = (void *) 0xFF430BD0;
-    }
-
-    /* all functions known? having the semaphore is an indicator we can decompress */
-    if (Setup_DecodeLosslessRawPath && Start_DecodeLosslessPath && Cleanup_DecodeLosslessPath)
-    {
+#if defined(CONFIG_5D3_113) || defined(CONFIG_5D3_123) || defined(CONFIG_700D) \
+    || defined(CONFIG_650D) || defined(CONFIG_EOSM) || defined(CONFIG_100D) \
+    || defined(CONFIG_6D) || defined(CONFIG_70D)
+    if (decompress_sem == NULL)
         decompress_sem = create_named_semaphore("decompress_sem", SEM_CREATE_LOCKED);
-    }
+#endif
+    // we use the creation of this sem to check if we can use decompress
 }
 
 /* this one is called when decompression is done */
@@ -595,3 +438,5 @@ int lossless_decompress_raw(
 
     return 0;
 }
+
+#endif // FEATURE_LOSSLESS_COMPRESS

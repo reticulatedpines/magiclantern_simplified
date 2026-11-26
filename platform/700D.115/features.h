@@ -1,5 +1,8 @@
 #include "all_features.h"
 
+// We have the required stubs to do LJ92 compress/decompress
+#define FEATURE_LOSSLESS_COMPRESS
+
 //~ #define FEATURE_LV_3RD_PARTY_FLASH // requires props
 
 // Disable all audio stuff

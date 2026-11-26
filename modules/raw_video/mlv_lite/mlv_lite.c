@@ -4436,14 +4436,14 @@ static unsigned int raw_rec_init()
         }
     }
 
-    lossless_init_failed = !lossless_init();
-
     int version = get_digic_version();
     if (version > 5)
     { // hide features unsupported on modern cams
         raw_video_menu->children[11].shidden = 1; // Hide "Small hacks"
         small_hacks = 0;
     }
+
+    lossless_init_failed = !lossless_init();
     if (lossless_init_failed)
     {
         if (raw_video_menu->children[2].max > 2)

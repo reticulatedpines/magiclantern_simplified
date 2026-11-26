@@ -1,4 +1,8 @@
 #include "all_features.h"
+
+// We have the required stubs to do LJ92 compress/decompress
+#define FEATURE_LOSSLESS_COMPRESS
+
 /* Can't Be Implemented */
 #undef FEATURE_FORCE_LIVEVIEW // Already Live View
 #undef FEATURE_MLU // No Mirror

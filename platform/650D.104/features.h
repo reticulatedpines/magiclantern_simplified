@@ -1,5 +1,8 @@
 #include "all_features.h"
 
+// We have the required stubs to do LJ92 compress/decompress
+#define FEATURE_LOSSLESS_COMPRESS
+
 //~ #define FEATURE_LV_3RD_PARTY_FLASH // doesn't work, https://bitbucket.org/hudson/magic-lantern/issue/2081/650d-and-external-flash-in-liveview-mode
 
 #define FEATURE_EYEFI_TRICKS

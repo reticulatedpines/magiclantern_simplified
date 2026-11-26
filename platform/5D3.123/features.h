@@ -1,5 +1,8 @@
 #include "all_features.h"
 
+// We have the required stubs to do LJ92 compress/decompress
+#define FEATURE_LOSSLESS_COMPRESS
+
 #undef FEATURE_IMAGE_REVIEW_PLAY // Not needed, one can press Zoom right away
 #undef FEATURE_QUICK_ZOOM // Canon has it
 #undef FEATURE_QUICK_ERASE // Canon has it

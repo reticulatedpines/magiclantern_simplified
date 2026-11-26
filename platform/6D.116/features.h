@@ -1,5 +1,8 @@
 #include "all_features.h"
 
+// We have the required stubs to do LJ92 compress/decompress
+#define FEATURE_LOSSLESS_COMPRESS
+
 /* Works just fine */
 #define FEATURE_SWAP_INFO_PLAY
 

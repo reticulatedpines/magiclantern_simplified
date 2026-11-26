@@ -199,7 +199,3 @@ void _engio_write(uint32_t* reg_list)
     return;
 }
 
-// Ugh, adding this back temporarily.  lossless.c moving out of module context
-// means build system won't let it have an unresolved symbol.
-const uint32_t edmac_write_chan = 6;
-const uint32_t edmac_read_chan = 6;

@@ -297,6 +297,20 @@ NSTUB(    0xBB80,  task_trampoline)
 // NSTUB(    ???,  current_task_ctx)                        /* present on 7D.203 */
 // NSTUB(    ???,  next_task_ctx)                           /* present on 7D.203 */
 
+// TwoInTwoOutLosslessPath related.  Some of these are not functions, but midway through functions
+NSTUB(0xFF35F510,  TITOL_SetArgs)     // fills TITOL_Args struct; PictureSize(Mem2ToRaw)
+NSTUB(0xFF424BA4,  TITOL_Prepare)     // called right after ProcessTwoInTwoOutLosslessPath(R) Start;
+                                      // calls [TITOL] GetPathResources and sets up the encoder for RAW/SRAW/MRAW
+NSTUB(0xFF423B88,  TITOL_RegisterCBR) // RegisterTwoInTwoOutLosslessPathCompleteCBR
+NSTUB(0xFF36B2D8,  TITOL_SetFlags)    // called next, with PictureType as arguments
+NSTUB(0xFF424C4C,  TITOL_Start)       // called next; starts the EDmac transfers
+NSTUB(0xFF423DD4,  TITOL_Stop)        // called right after sssStopMem1ToRawPath
+NSTUB(0xFF424CBC,  TITOL_Finish)      // called next; calls UnlockEngineResources and returns output size from JpCoreCompleteCBR
+// lossless decode:
+NSTUB(0xFF4294DC,  Setup_DecodeLosslessRawPath)
+NSTUB(0xFF4295A4,  Start_DecodeLosslessPath)
+NSTUB(0xFF429708,  Cleanup_DecodeLosslessPath)
+
 /** Misc **/
 NSTUB(0xFF1315DC,  LoadCalendarFromRTC)
 NSTUB(   0x14EE4,  vsnprintf)
