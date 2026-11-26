@@ -327,8 +327,8 @@ static void* copy_rectangle_non_blocking(void *dst, int dst_width, int dst_x, in
 
     take_semaphore(edmac_memcpy_sem, 0);
 
-    uint32_t src_adjusted = ((uint32_t)src & 0x1FFFFFFF) + src_x + src_y * src_width;
-    uint32_t dst_adjusted = ((uint32_t)dst & 0x1FFFFFFF) + dst_x + dst_y * dst_width;
+    uint32_t src_adjusted = ((uint32_t)src & ADDRESS_BITS) + src_x + src_y * src_width;
+    uint32_t dst_adjusted = ((uint32_t)dst & ADDRESS_BITS) + dst_x + dst_y * dst_width;
 
     /* only read channel will emit a callback when reading from memory is done. write channels would just continue */
     RegisterEDmacCompleteCBR(edmac_read_chan, cbr_r, cbr_ctx);
@@ -471,8 +471,8 @@ void* copy_rectangle(void *dst, int dst_width, int dst_x, int dst_y,
     // The bit mask for old cams was 0x1fff_ffff, which looks like a bug;
     // it removes bits needed for addressing above 512MB.  I've speculatively
     // widened the check.
-    uint32_t src_adjusted = ((uint32_t)src & 0x3FFFFFFF) + src_x + src_y * src_width;
-    uint32_t dst_adjusted = ((uint32_t)dst & 0x3FFFFFFF) + dst_x + dst_y * dst_width;
+    uint32_t src_adjusted = ((uint32_t)src & ADDRESS_BITS) + src_x + src_y * src_width;
+    uint32_t dst_adjusted = ((uint32_t)dst & ADDRESS_BITS) + dst_x + dst_y * dst_width;
 
     struct m2m_edmac_dst_src_info {
         struct edmac_info *src_region; // not actually tested which region is dst or src,
@@ -596,8 +596,8 @@ void* copy_rectangle(void *dst, int dst_width, int dst_x, int dst_y,
         sync_caches();
     }
 
-    void *src_adjusted = (void *)(((uint32_t)src & 0x3FFFFFFF) + src_x + src_y * src_width);
-    void *dst_adjusted = (void *)(((uint32_t)dst & 0x3FFFFFFF) + dst_x + dst_y * dst_width);
+    void *src_adjusted = (void *)(((uint32_t)src & ADDRESS_BITS) + src_x + src_y * src_width);
+    void *dst_adjusted = (void *)(((uint32_t)dst & ADDRESS_BITS) + dst_x + dst_y * dst_width);
 
     if (mem2mem_sem == NULL)
         mem2mem_sem = create_named_semaphore("mem2mem", SEM_CREATE_LOCKED);

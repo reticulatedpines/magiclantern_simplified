@@ -17,4 +17,14 @@
 #define CACHEABLE(x)   ((void*)(((uint32_t)(x)) & ~0x40000000))
 #endif
 
+// Some of the bits in a pointer are not address bits, in some contexts.
+// The main context being ICU, where there's a cache/uncache bit.
+#if !defined(MODULE)
+#if (CONFIG_DIGIC_VERSION < 6)
+    #define ADDRESS_BITS 0x1fffffff
+#else
+    #define ADDRESS_BITS 0x3fffffff
+#endif
+#endif
+
 #endif

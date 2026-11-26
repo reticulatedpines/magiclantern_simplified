@@ -201,8 +201,8 @@ int lossless_compress_raw_rectangle(
     /* we need to skip a multiple of 8 pixels horizontally for raw_pixblock alignment
      * and an even number of pixels vertically, to preserve the Bayer pattern
      */
-    uint32_t src_adjusted = ((uint32_t)src & 0x1FFFFFFF)
-        + ((src_x/8*8) + (src_y/2*2) * src_width) * 14/8;
+    uint32_t src_adjusted = ((uint32_t)src & ADDRESS_BITS);
+    src_adjusted += ((src_x/8*8) + (src_y/2*2) * src_width) * 14/8;
 
     /* set buffers */
     TITOL_Args.WR1_MemSuite = dst_suite;
