@@ -36,6 +36,8 @@ extern WEAK_FUNC(ret_0) void mlv_init_fileheader(mlv_file_hdr_t *hdr);
 extern WEAK_FUNC(ret_0) void mlv_set_type(mlv_hdr_t *hdr, char *type);
 extern WEAK_FUNC(ret_0_long) uint64_t mlv_set_timestamp(mlv_hdr_t *hdr, uint64_t start);
 
+extern WEAK_FUNC(ret_0) int lossless_initialised(void);
+
 extern WEAK_FUNC(ret_0) int GetBatteryLevel();
 extern WEAK_FUNC(ret_0) int GetBatteryTimeRemaining();
 extern WEAK_FUNC(ret_0) int GetBatteryDrainRate();
@@ -1868,7 +1870,7 @@ static unsigned int silent_init()
         long_exposure_fix_enabled = 1;
     }
 
-    if (!lossless_init())
+    if (!lossless_initialised())
     {
         /* lossless DNG not available; hide from menu */
         silent_menu[0].children[3].max = 1;

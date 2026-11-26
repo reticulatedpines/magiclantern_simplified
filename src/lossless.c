@@ -58,6 +58,11 @@ static struct semaphore *lossless_sem = NULL;
 static volatile int is_lossless_initialised = 0;
 static int verbose = 0;
 
+int lossless_initialised(void)
+{
+    return is_lossless_initialised;
+}
+
 static void LosslessCompleteCBR()
 {
 //    DryosDebugMsg(0, 0, "LosslessCompleteCBR\n");
@@ -85,16 +90,16 @@ extern const uint32_t edmac_read_chan;
 static void decompress_init(void);
 
 // returns 1 for success, 0 for failure
-int lossless_init(void)
+static void lossless_init(void* unused)
 {
     if (is_lossless_initialised)
-        return 1; // should only be set if init succeeded previously; report success
+        return; // should only be set if init succeeded previously
 
     if (lossless_sem == NULL)
         lossless_sem = create_named_semaphore(NULL, SEM_CREATE_LOCKED);
 
     if (lossless_sem == NULL)
-        return 0;
+        return;
 
 #if defined(CONFIG_700D) || defined(CONFIG_650D) || defined(CONFIG_EOSM) || defined(CONFIG_100D)
     uint32_t resources[] = {
@@ -152,17 +157,17 @@ int lossless_init(void)
         0x260003,
     };
 #else
-    return 0; // error, cannot init
+    return; // error, cannot init
 #endif
     TITOL_ResLock = CreateResLockEntry(resources, COUNT(resources));
     if (TITOL_ResLock == NULL)
-        return 0;
+        return;
 
-    /* optionally initialize the decompression routines */
     decompress_init();
 
+    // success
     is_lossless_initialised = 1;
-    return 1; // success
+    return;
 }
 
 static uint32_t start_time = 0;
@@ -439,4 +444,5 @@ int lossless_decompress_raw(
     return 0;
 }
 
+INIT_FUNC("lossless_init", lossless_init);
 #endif // FEATURE_LOSSLESS_COMPRESS

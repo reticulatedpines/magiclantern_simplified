@@ -89,7 +89,7 @@ extern WEAK_FUNC(ret_0) void mlv_play_file(char *filename);
 extern WEAK_FUNC(ret_1) int lossless_compress_raw_rectangle(struct memSuite *dst_suite, void *src,
                                                             int src_width, int src_x, int src_y,
                                                             int width, int height);
-extern WEAK_FUNC(ret_0) int lossless_init(void); // returns 0 for failure
+extern WEAK_FUNC(ret_0) int lossless_initialised(void);
 
 /* camera-specific tricks */
 static int cam_eos_m = 0;
@@ -111,8 +111,6 @@ static int cam_1100d = 0;
 static int cam_5d3 = 0;
 static int cam_5d3_113 = 0;
 static int cam_5d3_123 = 0;
-
-static int lossless_init_failed = 1;
 
 /**
  * resolution (in pixels) should be multiple of 16 horizontally (see http://www.magiclantern.fm/forum/index.php?topic=5839.0)
@@ -4443,8 +4441,7 @@ static unsigned int raw_rec_init()
         small_hacks = 0;
     }
 
-    lossless_init_failed = !lossless_init();
-    if (lossless_init_failed)
+    if (!lossless_initialised())
     {
         if (raw_video_menu->children[2].max > 2)
         {
