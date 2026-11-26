@@ -160,7 +160,7 @@ static int dng_show(char* filename)
         rc = FIO_ReadFile(f, src, raw_size);
         if (rc != strip_byte_count) goto err;
 
-        int r = lossless_decompress_raw(src_suite, buf, raw_info.width, raw_info.height, 14);
+        int r = lossless_decompress_raw(buf, src_suite, raw_info.width, raw_info.height, 14);
         if (r) goto err;
 
         shoot_free_suite(src_suite);

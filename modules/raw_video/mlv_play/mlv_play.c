@@ -2011,7 +2011,7 @@ static void mlv_play_mlv(char *filename, FILE **chunk_files, uint32_t chunk_coun
             {
                 int output_bpp = raw_twk_available() ? 16 : 14;
                 int r = lossless_decompress_raw(
-                    mlv_play_decomp_suite, buffer->frameBufferAligned,
+                    buffer->frameBufferAligned, mlv_play_decomp_suite,
                     rawi_block.xRes, rawi_block.yRes, 
                     output_bpp
                 );

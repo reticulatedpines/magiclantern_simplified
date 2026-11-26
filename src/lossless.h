@@ -17,7 +17,7 @@ int lossless_compress_raw_rectangle(
 );
 
 int lossless_decompress_raw(
-    struct memSuite *src, void *dst,
+    void *dst, struct memSuite *src,
     int width, int height,
     int output_bpp
 );

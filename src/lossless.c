@@ -408,7 +408,7 @@ static void DecodeLossless_ReadCBR(int *done)
 }
 
 int lossless_decompress_raw(
-    struct memSuite *src, void *dst,
+    void *dst, struct memSuite *src,
     int width, int height,
     int output_bpp
 )
