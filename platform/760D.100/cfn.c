@@ -2,7 +2,7 @@
 #include <property.h>
 #include <cfn-generic.h>
 
-// on 750D these are not CFn, but in main menus
+// on 750D/760D these are not CFn, but in main menus
 GENERIC_GET_ALO
 
 // GUI shows groups I-IV. But pages are numbered 1-13

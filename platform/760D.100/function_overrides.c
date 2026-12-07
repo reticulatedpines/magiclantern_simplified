@@ -1,5 +1,5 @@
 /** \file
- * Function overrides needed for 750D 1.1.0
+ * Function overrides needed for 760D 1.0.0
  */
 /*
  * Copyright (C) 2021 Magic Lantern Team
@@ -34,10 +34,32 @@ extern int uart_printf(const char * fmt, ...);
 // fake WINSYS_BMP_DIRTY_BIT_NEG
 int winsys_bmp_dirty_bit_neg = 0;
 
+// 760D: _LoadCalendarFromRTC only posts a request; Canon (FactProp.c) waits for the
+// callback on a semaphore. Serialised because GuiMainTask and menu_redraw_task both call this.
+static struct semaphore *rtc_lock = NULL;
+static struct semaphore *rtc_done = NULL;
+
+static void rtc_cbr(void *buf, void *rtc_data)
+{
+    memcpy(buf, rtc_data, sizeof(struct tm));
+    give_semaphore(rtc_done);
+}
+
 void LoadCalendarFromRTC(struct tm *tm)
 {
-    // differs from D78, one arg is missing
-    _LoadCalendarFromRTC(tm, 0, 16);
+    if (!rtc_lock)
+    {
+        // lazy init isn't race-free on the very first call; could move to an INIT_FUNC
+        rtc_lock = create_named_semaphore("ml_rtc_lock", SEM_CREATE_UNLOCKED);
+        rtc_done = create_named_semaphore("ml_rtc_done", SEM_CREATE_LOCKED);
+    }
+    static struct tm buf;
+    if (take_semaphore(rtc_lock, 2000) != 0)
+        return;
+    _LoadCalendarFromRTC(0, 0x10, rtc_cbr, &buf);
+    if (take_semaphore(rtc_done, 1000) == 0)
+        memcpy(tm, &buf, sizeof(struct tm));
+    give_semaphore(rtc_lock);
 }
 
 /*

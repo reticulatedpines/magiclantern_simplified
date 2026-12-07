@@ -11,7 +11,7 @@
 // anything yet as they're faked / not yet found
 #define FEATURE_SHOW_FREE_MEMORY
 
-#define CONFIG_ADDITIONAL_VERSION
+// #define CONFIG_ADDITIONAL_VERSION // additional_version not located on 760D yet
 #define FEATURE_SCREENSHOT
 
 #define CONFIG_TSKMON

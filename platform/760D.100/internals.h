@@ -1,5 +1,5 @@
 /**
- * Camera internals for 750D 1.1.0
+ * Camera internals for 760D 1.0.0
  */
 
 /** This camera has a DIGIC VI chip */

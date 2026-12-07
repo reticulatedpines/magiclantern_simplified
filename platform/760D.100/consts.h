@@ -1,37 +1,39 @@
 /*
- *  750D 1.1.0 consts
+ *  760D 1.0.0 consts
  */
 
+/* Same as 750D, checked on camera: 0x4D0002 = on */
 #define CARD_LED_ADDRESS            0xD20B0A24
 #define LEDON                       0x4D0002
 #define LEDOFF                      0x4C0003
 
+/* Boot hooks for boot-d678.c, from ROM disassembly, tested on camera.
+ * Layout is identical to 750D 1.1.0: same entry offsets, cstart moved by +0x204. */
 #define BR_PRE_CSTART      0xfe0a00a4 // call to function just before cstart
-#define BR_CSTART          0xfe0a00fe // b.w to cstart, end of firmware_entry
-#define BR_BZERO32         0xfe0cd00a // blx bzero32 in cstart
-#define BR_CREATE_ITASK    0xfe0cd05e // blx create_init_task at the very end
+#define BR_CSTART          0xfe0a00fe // b.w to cstart (0xfe0cd1f0), end of firmware_entry
+#define BR_BZERO32         0xfe0cd20e // blx bzero32 in cstart
+#define BR_CREATE_ITASK    0xfe0cd262 // blx create_init_task at the very end
 
-// This block no longer required but left for reference (may be removed later)
-#define PTR_USER_MEM_START 0xfe0cd078
+// Literal holding user_mem_start (0x1cc400), same value as 750D
+#define PTR_USER_MEM_START 0xfe0cd27c
 
-// Constants for copying and modifying ROM code before transferring control,
-// see boot-d678.c
-// If you define CSTART_LEN boot logic does more complicated things and
-// may save you space; this is only needed on some cams (D6 only so far).
+// entry literal pool ends at 0xfe0a0130; cstart code+pool is 0x9c
 #define FIRMWARE_ENTRY_LEN 0x140
 #define CSTART_LEN 0xa0
 
+/* ---- Below: from 750D 1.1.0. Addresses marked "760D:" are verified in the ROM; the rest are unverified ---- */
+
 /* "Malloc Information" */
-#define MALLOC_STRUCT_ADDR 0x42358                    // from get_malloc_info, helper of malloc_info
+#define MALLOC_STRUCT_ADDR 0x42498                    // 760D: from get_malloc_info (fe25b0d8)
 //#define MALLOC_FREE_MEMORY (MEM(MALLOC_STRUCT + 8) - MEM(MALLOC_STRUCT + 0x1C)) // "Total Size" - "Allocated Size"
 #define SRM_BUFFER_SIZE 0x296c000   /* print it from srm_malloc_cbr */
 #define SRM_MAX_BUF_COUNT_VIDEO_MODE 1 // FIXME: this has not been checked.  1 is the max on 200D
 
 
 /* high confidence */
-#define DRYOS_ASSERT_HANDLER        0x260b4               // from debug_assert function, hard to miss
+#define DRYOS_ASSERT_HANDLER        0x260f0               // 760D: pointer read by assert fn fe538098
 
-#define CURRENT_GUI_MODE (*(int*)0x27394)                 // from SetGUIRequestMode
+#define CURRENT_GUI_MODE (*(int*)0x273b8)                 // 760D: SetGUIRequestMode writes 0x27358+0x60
 
 /**
  * Some GUI modes as dumped on camera
@@ -58,10 +60,10 @@
 
   #define DISPLAY_IS_ON               0x1  // TODO: find real value
 
-#define GMT_FUNCTABLE               0xfe6e9190           // from gui_main_task
+#define GMT_FUNCTABLE               0xfe6edb88           // 760D: table copied by gui_main_task
 #define GMT_NFUNCS                  0x7                  // size of table above
 
-#define LVAE_STRUCT                 0x713f0              // First value written in 0xe12f9d86
+#define LVAE_STRUCT                 0x71530              // 760D: base written by the lvae ControlParam event proc (fe20bc72)
 #define CONTROL_BV      (*(uint16_t*)(LVAE_STRUCT+0x20)) // via "lvae_sentcontrolbv"
 #define CONTROL_BV_TV   (*(uint16_t*)(LVAE_STRUCT+0x22)) // via "lvae_setcontrolaeparam"
 #define CONTROL_BV_AV   (*(uint16_t*)(LVAE_STRUCT+0x24)) // via "lvae_setcontrolaeparam"
@@ -75,9 +77,9 @@
 //#define LVAE_ISO_HIS    (*(uint8_t* )(LVAE_STRUCT+0xXX)) // no idea, not referenced in ./src?!
 //#define LVAE_ISO_SPEED  (*(uint8_t* )(LVAE_STRUCT+0xXX))  //WRONG, not sure how to follow
 
-  #define YUV422_LV_BUFFER_1 0x5F422800                    // IMG_VRAM1?
-  #define YUV422_LV_BUFFER_2 0x5F817000                    // IMG_VRAM2?
-  #define YUV422_LV_BUFFER_3 0x5FC0B800                    // IMG_VRAM3?
+  #define YUV422_LV_BUFFER_1 0x5F422800                    // 760D: IMG_VRAM1 in memory map (fe16b774)
+  #define YUV422_LV_BUFFER_2 0x5F817000                    // 760D: IMG_VRAM2
+  #define YUV422_LV_BUFFER_3 0x5FC0B800                    // 760D: IMG_VRAM3
     #define YUV422_LV_PITCH    1024
 
     #define YUV422_LV_BUFFER_DISPLAY_ADDR 0x0 // it expects this to be pointer to address
@@ -140,4 +142,4 @@ extern int winsys_bmp_dirty_bit_neg;
 
 //address of XimrContext structure to redraw in FEATURE_VRAM_RGBA
 //0x78360 + 0x10 is pointer to XimrContext struct
-#define XIMR_CONTEXT ((void*)0x78370)
+#define XIMR_CONTEXT ((void*)0x784b0) // 760D: RefreshVrmsSurface passes 0x784a0+0x10 to XimrExe

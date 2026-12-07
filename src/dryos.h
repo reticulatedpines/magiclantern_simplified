@@ -179,6 +179,10 @@ struct tm {
 #if defined(CONFIG_DIGIC_78X) || defined(CONFIG_5D4) // probably DryOS ver based really?
 void LoadCalendarFromRTC(struct tm *tm);
 extern void _LoadCalendarFromRTC(struct tm *tm, uint32_t a, uint32_t b, uint32_t c);
+#elif defined(CONFIG_760D)
+// 760D 1.0.0: asynchronous; the RTC task later calls cbr(buf, rtc_data) to deliver 0x28 bytes
+void LoadCalendarFromRTC(struct tm *tm);
+extern void _LoadCalendarFromRTC(uint32_t a, uint32_t size, void (*cbr)(void *buf, void *rtc_data), void *buf);
 #elif defined(CONFIG_DIGIC_VI)
 void LoadCalendarFromRTC(struct tm *tm);
 extern void _LoadCalendarFromRTC(struct tm *tm, uint32_t a, uint32_t c);

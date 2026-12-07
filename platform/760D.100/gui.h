@@ -3,6 +3,9 @@
 
 /* Codes found for 750D 110. Similar to 200D */
 
+// 760D rear Quick Control Dial ("SUB DIAL LEFT/RIGHT" in fe0fc5xx posts 0 / 1; the 750D has none)
+#define BGMT_WHEEL_UP                0x00
+#define BGMT_WHEEL_DOWN              0x01
 #define BGMT_WHEEL_LEFT              0x02
 #define BGMT_WHEEL_RIGHT             0x03
 #define BGMT_PRESS_SET               0x04
@@ -50,8 +53,6 @@
     #define BGMT_PRESS_DOWN_LEFT         0xF3
 
     #define BGMT_JOY_CENTER              0xF4
-    #define BGMT_WHEEL_UP                0xF5
-    #define BGMT_WHEEL_DOWN              0xF6
 
     #define BGMT_UNPRESS_UDLR            0xF8
 
