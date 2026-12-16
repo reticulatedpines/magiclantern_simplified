@@ -207,6 +207,14 @@ void refresh_yuv_from_rgb(void)
         return;
     }
 
+    // convert only whole frames: drawing done under BMP_LOCK (menu,
+    // overlays) is either finished or waits until the conversion is done
+    AcquireRecursiveLock(bmp_lock, 0);
+
+    // clear it before converting: drawing done meanwhile (other tasks)
+    // sets it again, so it gets converted on the next refresh
+    ml_refresh_display_needed = 0;
+
 #if !defined(CONFIG_INSTALLER)
     if(zebra_should_run()){
         // always draw our stuff, including full alpha
@@ -258,6 +266,8 @@ void refresh_yuv_from_rgb(void)
     }
 #endif
 
+    ReleaseRecursiveLock(bmp_lock);
+
     // trigger Ximr to render to OSD from RGB buffer
 #ifdef CONFIG_DIGIC_VI
     XimrExe((void *)XIMR_CONTEXT);
@@ -266,7 +276,6 @@ void refresh_yuv_from_rgb(void)
     XimrExe((void *)XIMR_CONTEXT);
     give_semaphore(winsys_sem);
 #endif
-    ml_refresh_display_needed = 0;
 }
 
 void rgba_buffer_clear()
@@ -1249,6 +1258,7 @@ int bfnt_draw_char(int c, int px, int py, int fg, int bg)
         }
         ptr += bb;
     }
+    ml_refresh_display_needed = 1;
     return crw;
 }
 
