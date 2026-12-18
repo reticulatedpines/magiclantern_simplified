@@ -762,10 +762,7 @@ void* edmac_memcpy(void *dst, void *src, size_t length)
     if (!blocksize)
     {
         printf("[edmac] warning: using memcpy (size=%d)\n", length);
-        void *ret = memcpy(dst, src, length);
-        /* simulate a started copy operation */
-        give_semaphore(edmac_read_done_sem);
-        return ret;
+        return memcpy(dst, src, length);
     }
 
     return copy_rectangle(dst, blocksize, 0, 0,
